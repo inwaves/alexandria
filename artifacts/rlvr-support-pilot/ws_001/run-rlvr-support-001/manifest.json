@@ -1,0 +1,58 @@
+{
+  "workstream_id": "ws_001",
+  "contract": {
+    "id": "contract_rlvr_support",
+    "version": 1
+  },
+  "source": "maestro/run-rlvr-support-001",
+  "summary": "Controlled RLVR-vs-base support study with exact per-problem probabilities: across four RL strengths and two seeds, RLVR sharpened and contracted the base policy's existing support and never expanded it. Gains landed only on problems the base already supported (min P_base 2.0e-3 among newly solved), the never-pretrained family was never solved at any k up to 4096, tail support shrank monotonically with RL strength, and RL concentrated on low-support problems collapsed the policy rather than expanding it.",
+  "status": "completed_with_limitations",
+  "claims": [
+    "RLVR gains stayed strictly within measured base support: every problem any RLVR checkpoint solved greedily had base probability at least 2.0e-3, and none had base probability below the 1e-6 practical-support threshold, across all four configurations and both seeds.",
+    "RLVR never expanded practical support: the never-pretrained four-digit family was never solved at any k up to 4096, and base pass@k overtook RLVR pass@k by k=8-32 on the rare three-digit family, consistent with base pass@k upper-bounding RLVR-elicitable coverage.",
+    "RLVR contracted tail support monotonically with optimization strength: rare-family support (P>1e-6) fell from 198/200 (base) through 195-197 (weak), 160-186 (standard), and 117-171 (strong) to 78-104 (concentrated prolonged), with pass@1024 declining correspondingly.",
+    "Sharpening was modest and seed-dependent (analytic pass@1 on the rare family roughly doubled), and forcing amplification of low-support problems via concentrated, prolonged RL collapsed the policy (well-trained family greedy accuracy fell from 98.5-100% to 15.5-35.5%) instead of expanding support."
+  ],
+  "evidence": [
+    {
+      "summary": "Full experimental report: method, base support structure, main-run results, RL-strength sweep, expansion check, claim-by-claim caveats.",
+      "path": "artifact/report.md"
+    },
+    {
+      "summary": "Aggregated analysis of the main runs: analytic pass@k curves, support sizes at thresholds, containment statistics for RL-solved problems, crossover points.",
+      "path": "artifact/results/summary.json"
+    },
+    {
+      "summary": "pass@k curves per family: RLVR above base only at small k on the rare family with base overtaking by k=8-32; never-pretrained family flat at zero for both models.",
+      "path": "artifact/results/pass_at_k.png"
+    },
+    {
+      "summary": "Per-problem exact support scatter (P_RLVR vs P_base): rare-family mass displaced below the diagonal (contraction); no problems cross from below 1e-6 base support to solved.",
+      "path": "artifact/results/support_scatter.png"
+    },
+    {
+      "summary": "Stress-test run (RL on low-support families only, 2400 steps, seed 17): training reward pinned at zero, policy collapse without any expansion.",
+      "path": "artifact/results/ablation_f2f3_prolonged_seed17.json"
+    },
+    {
+      "summary": "Per-step training log of the seed-17 main run, including probe trajectories.",
+      "path": "artifact/logs/train_seed17.log"
+    }
+  ],
+  "limitations": [
+    "Toy scale: a 0.8M-parameter char-level transformer on integer addition; conclusions may not transfer to frontier models or natural-language reasoning tasks.",
+    "R1-Zero-style recipe without a KL anchor; KL-regularized or reset-based recipes such as ProRL's may behave differently, so the collapse under prolonged concentrated RL does not refute expansion claims for those recipes.",
+    "Two seeds per configuration; sharpening magnitude was seed-dependent (greedy gains appeared on one seed only).",
+    "pass@k is analytic from exact per-problem probabilities at temperature 1.0; greedy accuracy is reported separately and can differ from pass@1."
+  ],
+  "next": [
+    "Re-run the concentrated prolonged configuration with a KL anchor and DAPO-style filtering of zero-variance groups to test whether stabilized prolonged RL can expand support.",
+    "Scale the testbed to 10-100M parameters and richer task families where the base model generalizes more, to test whether the no-expansion result holds.",
+    "Add direct answer-distribution entropy measurements to quantify squeezing alongside support counts.",
+    "Test pass@k-aware RL objectives that explicitly preserve tail support."
+  ],
+  "used_refs": [
+    "https://arxiv.org/abs/2504.13837",
+    "https://arxiv.org/abs/2505.24864"
+  ]
+}
